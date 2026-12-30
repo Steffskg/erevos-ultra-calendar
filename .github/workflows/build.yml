@@ -1,0 +1,91 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Tests (encryption, Wi-Fi and internet sync, every screen)
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon testDebugUnitTest
+
+      - name: Screens rendered by the tests
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens-1.0.${{ github.run_number }}
+          path: app/build/screens/*.png
+          if-no-files-found: ignore
+
+      - name: Test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report-1.0.${{ github.run_number }}
+          path: app/build/reports/tests/
+          if-no-files-found: ignore
+
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.EREVOS_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/erevos.jks"
+            echo "EREVOS_KEYSTORE_PATH=$RUNNER_TEMP/erevos.jks" >> "$GITHUB_ENV"
+            echo "Release signing key found."
+          else
+            echo "::warning::Secret EREVOS_KEYSTORE_B64 is missing. The APK is signed with a temporary debug key, so the next update will not install over it."
+          fi
+
+      - name: Build release APK
+        env:
+          EREVOS_KEYSTORE_PASSWORD: ${{ secrets.EREVOS_KEYSTORE_PASSWORD }}
+          EREVOS_VERSION_CODE: ${{ github.run_number }}
+          EREVOS_VERSION_NAME: 1.0.${{ github.run_number }}
+        run: ./gradlew --no-daemon --stacktrace assembleRelease
+
+      - name: Collect APK
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/*.apk dist/ErevosUltraCalendar.apk
+          cd dist && sha256sum *.apk | tee SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ErevosUltraCalendar-1.0.${{ github.run_number }}
+          path: dist/*
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Erevos Ultra Calendar 1.0.${{ github.run_number }}
+          make_latest: true
+          body: |
+            **Εγκατάσταση:** πάτα από το κινητό το `ErevosUltraCalendar.apk` παρακάτω και άνοιξέ το. Αν ζητηθεί, επίτρεψε «Εγκατάσταση από άγνωστες πηγές» για τον browser.
+            **Ενημέρωση:** εγκατάσταση του νέου `.apk` πάνω από το παλιό· τα δεδομένα μένουν.
+            Έλεγχος ακεραιότητας: `SHA256SUMS.txt`.
+          files: |
+            dist/*.apk
+            dist/SHA256SUMS.txt

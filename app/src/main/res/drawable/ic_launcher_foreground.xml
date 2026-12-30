@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- calendar body -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#3DDC97"
+        android:strokeWidth="3.5"
+        android:pathData="M36,38 L72,38 A6,6 0 0 1 78,44 L78,70 A6,6 0 0 1 72,76 L36,76 A6,6 0 0 1 30,70 L30,44 A6,6 0 0 1 36,38 Z" />
+    <!-- header -->
+    <path
+        android:fillColor="#3DDC97"
+        android:pathData="M30,44 A6,6 0 0 1 36,38 L72,38 A6,6 0 0 1 78,44 L78,48 L30,48 Z" />
+    <!-- rings -->
+    <path
+        android:strokeColor="#3DDC97"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:pathData="M42,32 L42,42 M66,32 L66,42" />
+    <!-- days -->
+    <path
+        android:fillColor="#3DDC97"
+        android:pathData="M39,55 L46,55 L46,61 L39,61 Z M50.5,55 L57.5,55 L57.5,61 L50.5,61 Z M62,55 L69,55 L69,61 L62,61 Z M39,65 L46,65 L46,71 L39,71 Z M50.5,65 L57.5,65 L57.5,71 L50.5,71 Z" />
+    <!-- today -->
+    <path
+        android:fillColor="#E6F2EC"
+        android:pathData="M62,65 L69,65 L69,71 L62,71 Z" />
+</vector>
